@@ -1,0 +1,55 @@
+name: Helios ITMO Deploy by DarckShot
+description: Deploy static files to Helios ITMO over SSH and rsync.
+author: DarckShot
+branding:
+  icon: upload-cloud
+  color: blue
+
+inputs:
+  host:
+    description: SSH hostname or IPv4 address.
+    default: helios.cs.ifmo.ru
+  port:
+    description: SSH port.
+    default: '2222'
+  user:
+    description: SSH login.
+    required: true
+  source:
+    description: Local directory whose contents will be uploaded.
+    required: true
+  destination:
+    description: Dedicated remote directory, for example public_html/docs.
+    required: true
+  key:
+    description: Unencrypted private SSH deploy key supplied from a GitHub secret.
+    required: true
+  known-hosts:
+    description: Trusted OpenSSH known_hosts entries for the destination server.
+    required: true
+  delete:
+    description: Set to true to delete remote files absent from the source.
+    default: 'false'
+
+outputs:
+  destination:
+    description: The remote rsync destination after a successful transfer.
+    value: ${{ steps.transfer.outputs.destination }}
+
+runs:
+  using: composite
+  steps:
+    - id: transfer
+      name: Transfer files with rsync
+      shell: bash
+      env:
+        DEPLOY_HOST: ${{ inputs.host }}
+        DEPLOY_PORT: ${{ inputs.port }}
+        DEPLOY_USER: ${{ inputs.user }}
+        DEPLOY_SOURCE: ${{ inputs.source }}
+        DEPLOY_DESTINATION: ${{ inputs.destination }}
+        DEPLOY_KEY: ${{ inputs.key }}
+        DEPLOY_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        DEPLOY_DELETE: ${{ inputs.delete }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "$ACTION_PATH/deploy.sh"
